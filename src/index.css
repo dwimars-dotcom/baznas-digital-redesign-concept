@@ -1,0 +1,266 @@
+@import "tailwindcss";
+
+/* ============================================================================
+   NOOR EMERALD — Modern Islamic Fintech Editorial Design System (v1.5 Craft)
+   Dual Mode: Warm Ivory Editorial (Light) & Deep Forest Emerald (Dark)
+   ============================================================================ */
+
+:root {
+  /* Surfaces */
+  --bg-canvas: #FAF8F2;
+  --bg-surface: #FFFFFF;
+  --bg-surface-elevated: #FFFFFF;
+  --bg-surface-subtle: #F2EFE6;
+  --bg-zakat-mint: #E9FAF2;
+  --bg-mushaf-paper: #FBF6E8;
+  --bg-nav: rgba(255, 255, 255, 0.92);
+
+  /* Brand & Sacred Accents */
+  --brand-emerald: #006B3F;
+  --brand-emerald-deep: #064E3B;
+  --brand-emerald-hover: #005834;
+  --accent-gold: #C89B3C;
+  --accent-gold-soft: rgba(200, 155, 60, 0.16);
+  --accent-sage-soft: #D7E7DA;
+
+  /* Text Hierarchy (WCAG AA+) */
+  --text-primary: #0F1F18;
+  --text-secondary: #43574E;
+  --text-muted: #62756C;
+
+  /* Borders & Dividers */
+  --border-subtle: rgba(6, 78, 59, 0.10);
+  --border-strong: rgba(6, 78, 59, 0.20);
+  --border-gold: rgba(200, 155, 60, 0.40);
+
+  /* Semantic Status */
+  --status-success-text: #065F46;
+  --status-success-bg: #D1FAE5;
+  --status-warning-text: #92400E;
+  --status-warning-bg: #FEF3C7;
+  --status-error-text: #991B1B;
+  --status-error-bg: #FEE2E2;
+  --status-info-text: #0F5132;
+  --status-info-bg: #E2F4EA;
+
+  /* Elevation & Inner Glass Highlights */
+  --shadow-sm: 0 3px 12px rgba(6, 78, 59, 0.06), 0 1px 2px rgba(6, 78, 59, 0.04);
+  --shadow-md: 0 12px 30px rgba(6, 78, 59, 0.11), 0 2px 6px rgba(6, 78, 59, 0.05);
+  --shadow-nav: 0 14px 34px rgba(6, 78, 59, 0.17);
+  --inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  --fintech-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 10px 26px rgba(6, 78, 59, 0.10);
+
+  /* Spotlight Defaults */
+  --spotlight-color: rgba(0, 107, 63, 0.12);
+  --spotlight-gold: rgba(200, 155, 60, 0.16);
+
+  /* Desktop Stage Background */
+  --stage-bg: radial-gradient(circle at 18% 18%, #E4F2EA 0%, #F5F2E8 52%, #E8E3D4 100%);
+
+  color-scheme: light;
+}
+
+.dark {
+  /* Distinct Layered Surfaces so cards never flatten into canvas */
+  --bg-canvas: #061510;
+  --bg-surface: #0D2920;
+  --bg-surface-elevated: #12352A;
+  --bg-surface-subtle: #143A2E;
+  --bg-zakat-mint: #0E382A;
+  --bg-mushaf-paper: #112B22;
+  --bg-nav: rgba(11, 35, 28, 0.90);
+
+  /* Brand & Sacred Accents */
+  --brand-emerald: #10B981;
+  --brand-emerald-deep: #059669;
+  --brand-emerald-hover: #34D399;
+  --accent-gold: #E0B354;
+  --accent-gold-soft: rgba(224, 179, 84, 0.18);
+  --accent-sage-soft: #174436;
+
+  /* Text Hierarchy (WCAG AA+) */
+  --text-primary: #F3F7F4;
+  --text-secondary: #ADC6BA;
+  --text-muted: #82A496;
+
+  /* Borders & Dividers */
+  --border-subtle: rgba(255, 255, 255, 0.10);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --border-gold: rgba(224, 179, 84, 0.36);
+
+  /* Semantic Status */
+  --status-success-text: #6EE7B7;
+  --status-success-bg: rgba(16, 185, 129, 0.18);
+  --status-warning-text: #FCD34D;
+  --status-warning-bg: rgba(245, 158, 11, 0.18);
+  --status-error-text: #FCA5A5;
+  --status-error-bg: rgba(239, 68, 68, 0.20);
+  --status-info-text: #86EFAC;
+  --status-info-bg: rgba(16, 185, 129, 0.16);
+
+  /* Elevation & Top Edge Glass Highlights */
+  --shadow-sm: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 6px 18px rgba(0, 0, 0, 0.30);
+  --shadow-md: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 14px 34px rgba(0, 0, 0, 0.48);
+  --shadow-nav: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 14px 36px rgba(0, 0, 0, 0.62);
+  --inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  --fintech-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 14px 32px rgba(0, 0, 0, 0.44);
+
+  /* Spotlight Defaults */
+  --spotlight-color: rgba(16, 185, 129, 0.20);
+  --spotlight-gold: rgba(224, 179, 84, 0.20);
+
+  /* Desktop Stage Background */
+  --stage-bg: radial-gradient(circle at 18% 20%, #0E3428 0%, #061510 55%, #030B08 100%);
+
+  color-scheme: dark;
+}
+
+/* Typography utilities */
+body {
+  margin: 0;
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.font-display {
+  font-family: 'Fraunces', Georgia, serif;
+}
+
+.font-sans-ui {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
+.font-arabic {
+  font-family: 'Amiri', 'Scheherazade New', serif;
+  direction: rtl;
+  unicode-bidi: isolate;
+  line-height: 2.15;
+  letter-spacing: 0;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Font scale accessibility support */
+[data-font-scale="large"] {
+  font-size: 108%;
+}
+
+/* Smooth scrolling that respects reduced motion */
+.noor-scroll {
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+}
+
+[data-reduced-motion="true"] .noor-scroll,
+@media (prefers-reduced-motion: reduce) {
+  .noor-scroll {
+    scroll-behavior: auto;
+  }
+}
+
+.noor-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.noor-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.noor-scroll::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 9999px;
+}
+
+/* Ambient emerald radial glow behind Hero in Dark Mode */
+.dark .dark-hero-ambient {
+  position: relative;
+}
+.dark .dark-hero-ambient::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -24px;
+  transform: translateX(-50%);
+  width: 82%;
+  height: 48px;
+  background: radial-gradient(ellipse at center, rgba(16, 185, 129, 0.24) 0%, transparent 72%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Fintech Card Depth Utility */
+.fintech-depth-card {
+  box-shadow: var(--fintech-highlight);
+}
+
+/* Safe spacing when inside Desktop 390x844 framed mode (clears Dynamic Island + Status Bar) */
+[data-framed="true"] .frame-safe-hero {
+  padding-top: 48px;
+}
+
+[data-framed="true"] .frame-safe-top {
+  padding-top: 46px;
+}
+
+/* Pointer-Aware Hover Feedback (#9) */
+.noor-hover-card {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.22s ease,
+              box-shadow 0.22s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .noor-hover-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--brand-emerald);
+    box-shadow: var(--shadow-md);
+  }
+}
+
+.noor-hover-card:active {
+  transform: scale(0.99);
+}
+
+/* Tactile mobile spring press for primary buttons */
+.noor-pressable {
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease, opacity 0.18s ease;
+}
+
+.noor-pressable:active {
+  transform: scale(0.97);
+}
+
+/* Respect reduced motion globally */
+[data-reduced-motion="true"] *,
+[data-reduced-motion="true"] *::before,
+[data-reduced-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+/* Accessible focus ring */
+:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
+}
+
+/* Desktop custom cursor active state */
+.noor-custom-cursor-active,
+.noor-custom-cursor-active * {
+  cursor: none !important;
+}
+
+/* Safe area padding for mobile APK */
+.safe-top {
+  padding-top: max(env(safe-area-inset-top, 0px), 16px);
+}
+
+.safe-bottom {
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 12px);
+}
