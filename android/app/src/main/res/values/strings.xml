@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">BAZNAS Digital (Concept)</string>
+    <string name="title_activity_main">BAZNAS Digital (Concept)</string>
+    <string name="package_name">id.agusdwimarsono.baznas.concept</string>
+    <string name="custom_url_scheme">id.agusdwimarsono.baznas.concept</string>
+</resources>
