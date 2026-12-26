@@ -22,7 +22,10 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'npm.cmd run preview -- --host 127.0.0.1 --port 4174 --strictPort',
+    command:
+      process.platform === 'win32'
+        ? 'npm.cmd run preview -- --host 127.0.0.1 --port 4174 --strictPort'
+        : 'npm run preview -- --host 127.0.0.1 --port 4174 --strictPort',
     url: 'http://127.0.0.1:4174',
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
