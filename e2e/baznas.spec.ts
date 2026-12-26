@@ -130,7 +130,21 @@ test.describe('BAZNAS Digital — Edisi Ramadhan 1448 H (v2.0 Concept) E2E Suite
     await expect(page.getByTestId('tasbih-beads-view')).toBeVisible();
 
     const beforeCount = (await page.getByTestId('tasbih-count-display').textContent()) ?? '';
+    // Tap saja pada Mode Tasbih 3D TIDAK boleh menambah hitungan (harus digeser ke kiri!)
     await page.getByTestId('tasbih-tap-btn').click();
+    await expect(page.getByTestId('tasbih-count-display')).toHaveText(beforeCount);
+
+    // Geser butiran ke kiri -> harus menambah hitungan
+    const stageBox = await page.getByTestId('tasbih-tap-btn').boundingBox();
+    expect(stageBox).not.toBeNull();
+    if (stageBox) {
+      const startX = stageBox.x + stageBox.width * 0.72;
+      const y = stageBox.y + stageBox.height * 0.6;
+      await page.mouse.move(startX, y);
+      await page.mouse.down();
+      await page.mouse.move(startX - 110, y, { steps: 8 });
+      await page.mouse.up();
+    }
     const afterCount = (await page.getByTestId('tasbih-count-display').textContent()) ?? '';
     expect(afterCount).not.toEqual(beforeCount);
 

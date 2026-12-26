@@ -314,11 +314,10 @@ export function TasbihModule() {
       // Ignore if capture already released
     }
 
-    const isFastFlickLeft = dx >= 18 && elapsedMs < 180;
+    const isFastFlickLeft = dx >= 24 && elapsedMs < 200;
 
-    if (!moved) {
-      triggerBeadGlide(0);
-    } else if (progress >= 0.18 || isFastFlickLeft) {
+    // Mode Tasbih 3D: WAJIB digeser ke kiri (sentuhan/tap saja TIDAK menambah hitungan)
+    if (moved && (progress >= 0.25 || isFastFlickLeft)) {
       triggerBeadGlide(progress);
     } else {
       settleBackBead(progress);
@@ -326,7 +325,7 @@ export function TasbihModule() {
   };
 
   const handleStageKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowLeft') {
+    if (e.key === 'ArrowLeft') {
       e.preventDefault();
       triggerBeadGlide(0);
     }
@@ -645,12 +644,15 @@ export function TasbihModule() {
             ) : null}
           </div>
 
-          {/* Interactive Tasbih Stage (Seamless Infinite Chain, Rapid Tap & Swipe Left) */}
+          {/* Interactive Tasbih Stage (Seamless Infinite Chain, Strictly Swipe Left) */}
           <div
-            role="button"
+            role="slider"
             tabIndex={0}
+            aria-valuemin={0}
+            aria-valuemax={tasbih.targetCount}
+            aria-valuenow={currentCount}
             data-testid="tasbih-tap-btn"
-            aria-label={`Ketuk atau geser kiri untuk menghitung dzikir ${activeDhikr.latin}, saat ini ${currentCount} dari ${tasbih.targetCount}`}
+            aria-label={`Geser butiran ke kiri untuk menghitung dzikir ${activeDhikr.latin}, saat ini ${currentCount} dari ${tasbih.targetCount}`}
             onPointerDown={handleStagePointerDown}
             onPointerMove={handleStagePointerMove}
             onPointerUp={handleStagePointerUp}
@@ -757,7 +759,7 @@ export function TasbihModule() {
             {/* Subtle Instruction + Bottom-Right Bead Theme Brush Button */}
             <div className="flex items-center justify-between px-5 pt-1 pb-4">
               <span className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>
-                Ketuk layar atau geser butiran ke kiri
+                Geser butiran ke kiri untuk menghitung
               </span>
 
               <button

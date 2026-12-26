@@ -9,6 +9,7 @@ export interface QuranSurah {
   number: number;
   name: string;
   arabicName: string;
+  juzArabic: string;
   meaning: string;
   revelation: 'Makkiyah' | 'Madaniyah';
   badgeNote: string;
@@ -21,6 +22,7 @@ export const CURATED_SURAHS: QuranSurah[] = [
     number: 1,
     name: 'Al-Fatihah',
     arabicName: 'الفاتحة',
+    juzArabic: 'الجزء الأول',
     meaning: 'Pembukaan',
     revelation: 'Makkiyah',
     badgeNote: '7 Ayat · Induk Al-Qur’an',
@@ -74,6 +76,7 @@ export const CURATED_SURAHS: QuranSurah[] = [
     number: 2,
     name: 'Al-Baqarah',
     arabicName: 'البقرة',
+    juzArabic: 'الجزء الثاني والثالث',
     meaning: 'Ayat Pilihan Puasa Ramadhan & Infaq',
     revelation: 'Madaniyah',
     badgeNote: 'Ayat 183–185, 261, 267',
@@ -109,6 +112,7 @@ export const CURATED_SURAHS: QuranSurah[] = [
     number: 9,
     name: 'At-Taubah',
     arabicName: 'التوبة',
+    juzArabic: 'الجزء العاشر والحادي عشر',
     meaning: 'Ayat Pilihan 8 Asnaf & Perintah Zakat',
     revelation: 'Madaniyah',
     badgeNote: 'Ayat 60 & 103 · Landasan Zakat',
@@ -132,6 +136,7 @@ export const CURATED_SURAHS: QuranSurah[] = [
     number: 93,
     name: 'Ad-Duha',
     arabicName: 'الضحى',
+    juzArabic: 'الجزء الثلاثون',
     meaning: 'Waktu Duha & Kepedulian Yatim',
     revelation: 'Makkiyah',
     badgeNote: '11 Ayat · Penenang Jiwa',
@@ -154,6 +159,7 @@ export const CURATED_SURAHS: QuranSurah[] = [
     number: 97,
     name: 'Al-Qadr',
     arabicName: 'القدر',
+    juzArabic: 'الجزء الثلاثون',
     meaning: 'Kemuliaan Lailatul Qadar',
     revelation: 'Makkiyah',
     badgeNote: '5 Ayat · Malam 1000 Bulan',
@@ -170,6 +176,7 @@ export const CURATED_SURAHS: QuranSurah[] = [
     number: 107,
     name: "Al-Ma'un",
     arabicName: 'الماعون',
+    juzArabic: 'الجزء الثلاثون',
     meaning: 'Kepedulian Yatim & Fakir Miskin',
     revelation: 'Makkiyah',
     badgeNote: '7 Ayat · Etos Filantropi',
@@ -188,6 +195,7 @@ export const CURATED_SURAHS: QuranSurah[] = [
     number: 112,
     name: 'Al-Ikhlas',
     arabicName: 'الإخلاص',
+    juzArabic: 'الجزء الثلاثون',
     meaning: 'Memurnikan Keesaan Allah',
     revelation: 'Makkiyah',
     badgeNote: '4 Ayat · Tauhid',

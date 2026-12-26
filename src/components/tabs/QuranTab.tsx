@@ -20,12 +20,14 @@ import { ScrollReveal } from '../interactions/ScrollReveal';
 
 export function QuranTab() {
   const {
+    prefs,
     mutabaah,
     toggleBookmarkAyah,
     updateQuranLastRead,
     showToast,
     effectiveReducedMotion,
   } = useApp();
+  const isDark = prefs.theme === 'dark';
 
   const [query, setQuery] = useState('');
   const [onlyBookmarked, setOnlyBookmarked] = useState(false);
@@ -224,124 +226,198 @@ export function QuranTab() {
         {/* CONTENT: EDITORIAL MODE vs MUSHAF MODE */}
         <div className="px-4 pt-4">
           {readMode === 'mushaf' ? (
-            /* MODE MUSHAF — Ornate Emerald & Gold Botanical Border Frame (Ref #2) */
+            /* MODE MUSHAF KLASIK MADINAH — Warm Cream Parchment, Ornamental Cartouche Band & Rosette Ayah Markers */
             <div
               data-testid="quran-mushaf-view"
-              className="relative overflow-hidden rounded-[24px] p-2.5 shadow-md"
+              className="relative overflow-hidden rounded-[22px] border px-4 py-5 shadow-sm"
               style={{
-                background: 'linear-gradient(135deg, #064E3B 0%, #0D6E4E 50%, #064E3B 100%)',
-                border: '2px solid #C89B3C',
+                backgroundColor: isDark ? '#151B16' : '#FAF3DF',
+                borderColor: isDark ? 'rgba(196, 166, 118, 0.28)' : '#E4D6B8',
+                boxShadow: isDark
+                  ? 'inset 0 0 32px rgba(0, 0, 0, 0.35)'
+                  : 'inset 0 0 28px rgba(176, 146, 98, 0.14)',
               }}
             >
-              {/* Gold Outer Inner Rule */}
+              {/* Classic Top Page Running Header: Juz (Right) & Surah Name (Left) */}
               <div
-                className="relative rounded-[18px] border-2 px-4 py-5"
+                dir="rtl"
+                className="mb-4 flex items-center justify-between px-1 text-[13px] font-medium"
+                style={{ color: isDark ? '#B8A484' : '#8C785B' }}
+              >
+                <span lang="ar" className="font-arabic leading-none">
+                  {activeSurah.juzArabic}
+                </span>
+                <span lang="ar" className="font-arabic leading-none">
+                  سورة {activeSurah.arabicName}
+                </span>
+              </div>
+
+              {/* Classic Ornamental Rectangular Surah Header Cartouche (Madinah Style) */}
+              <div
+                className="relative mb-4 flex items-center justify-between overflow-hidden rounded-[4px] border px-2 py-1.5"
                 style={{
-                  backgroundColor: 'var(--bg-mushaf-paper)',
-                  borderColor: '#C89B3C',
-                  boxShadow: 'inset 0 0 24px rgba(200, 155, 60, 0.14)',
+                  borderColor: isDark ? 'rgba(196, 166, 118, 0.55)' : '#9C8260',
+                  backgroundColor: isDark ? 'rgba(196, 166, 118, 0.08)' : '#F5EAD0',
+                  boxShadow: isDark
+                    ? 'inset 0 0 0 2px #151B16, inset 0 0 0 3px rgba(196, 166, 118, 0.35)'
+                    : 'inset 0 0 0 2px #FAF3DF, inset 0 0 0 3px rgba(156, 130, 96, 0.55)',
                 }}
               >
-                {/* Corner Ornamental Flourishes */}
-                <div
+                {/* Left Symmetrical Ornamental Flourish SVG */}
+                <svg
                   aria-hidden="true"
-                  className="pointer-events-none absolute top-2 left-2 h-5 w-5 rounded-tl-lg border-t-2 border-l-2"
-                  style={{ borderColor: '#C89B3C' }}
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-2 right-2 h-5 w-5 rounded-tr-lg border-t-2 border-r-2"
-                  style={{ borderColor: '#C89B3C' }}
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute bottom-2 left-2 h-5 w-5 rounded-bl-lg border-b-2 border-l-2"
-                  style={{ borderColor: '#C89B3C' }}
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute right-2 bottom-2 h-5 w-5 rounded-br-lg border-r-2 border-b-2"
-                  style={{ borderColor: '#C89B3C' }}
-                />
-
-                {/* Surah Ornamental Cartouche Header */}
-                <div
-                  className="mb-4 rounded-2xl border px-4 py-2.5 text-center"
-                  style={{
-                    backgroundColor: 'rgba(6, 78, 59, 0.08)',
-                    borderColor: 'var(--border-gold)',
-                  }}
+                  viewBox="0 0 64 32"
+                  className="h-7 w-14 shrink-0"
+                  fill="none"
                 >
-                  <p
-                    lang="ar"
-                    dir="rtl"
-                    className="font-arabic text-2xl font-bold"
-                    style={{ color: 'var(--brand-emerald)' }}
-                  >
-                    سورة {activeSurah.arabicName}
-                  </p>
-                  <p className="text-[11px] font-semibold" style={{ color: 'var(--text-secondary)' }}>
-                    {activeSurah.name} · {activeSurah.badgeNote}
-                  </p>
-                </div>
+                  <rect
+                    x="2"
+                    y="3"
+                    width="58"
+                    height="26"
+                    rx="2"
+                    stroke={isDark ? '#C4A676' : '#9C8260'}
+                    strokeWidth="1"
+                  />
+                  <path
+                    d="M6 16 L18 7 L30 16 L18 25 Z M32 16 L46 6 L58 16 L46 26 Z"
+                    stroke={isDark ? '#C4A676' : '#9C8260'}
+                    strokeWidth="0.95"
+                    fill={isDark ? 'rgba(196,166,118,0.12)' : 'rgba(156,130,96,0.12)'}
+                  />
+                  <circle cx="18" cy="16" r="3.2" stroke={isDark ? '#C4A676' : '#9C8260'} strokeWidth="0.9" />
+                  <circle cx="46" cy="16" r="2.6" fill={isDark ? '#C4A676' : '#9C8260'} opacity="0.65" />
+                </svg>
 
-                {activeSurah.showBasmalah ? (
-                  <p
-                    lang="ar"
-                    dir="rtl"
-                    className="font-arabic mb-3 text-center text-[22px]"
-                    style={{ color: 'var(--brand-emerald)' }}
-                  >
-                    بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
-                  </p>
-                ) : null}
-
-                {/* Continuous Flowing Mushaf Arabic Ayahs with Gilded End Markers */}
-                <div
+                {/* Centered Calligraphic Surah Name */}
+                <p
                   lang="ar"
                   dir="rtl"
-                  className="font-arabic text-justify"
-                  style={{
-                    fontSize: `${arabicSizePx}px`,
-                    color: 'var(--text-primary)',
-                  }}
+                  className="font-arabic px-2 text-center text-[21px] leading-snug font-bold"
+                  style={{ color: isDark ? '#F5ECD7' : '#1E170F' }}
                 >
-                  {activeSurah.ayahs.map((ayah, idx) => {
-                    const isHighlighted = isPlaying && idx === playingAyahIdx;
-                    return (
+                  سُورَةُ {activeSurah.arabicName}
+                </p>
+
+                {/* Right Symmetrical Ornamental Flourish SVG (Mirrored) */}
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 64 32"
+                  className="h-7 w-14 shrink-0 -scale-x-100"
+                  fill="none"
+                >
+                  <rect
+                    x="2"
+                    y="3"
+                    width="58"
+                    height="26"
+                    rx="2"
+                    stroke={isDark ? '#C4A676' : '#9C8260'}
+                    strokeWidth="1"
+                  />
+                  <path
+                    d="M6 16 L18 7 L30 16 L18 25 Z M32 16 L46 6 L58 16 L46 26 Z"
+                    stroke={isDark ? '#C4A676' : '#9C8260'}
+                    strokeWidth="0.95"
+                    fill={isDark ? 'rgba(196,166,118,0.12)' : 'rgba(156,130,96,0.12)'}
+                  />
+                  <circle cx="18" cy="16" r="3.2" stroke={isDark ? '#C4A676' : '#9C8260'} strokeWidth="0.9" />
+                  <circle cx="46" cy="16" r="2.6" fill={isDark ? '#C4A676' : '#9C8260'} opacity="0.65" />
+                </svg>
+              </div>
+
+              {/* Centered Basmalah */}
+              {activeSurah.showBasmalah ? (
+                <p
+                  lang="ar"
+                  dir="rtl"
+                  className="font-arabic mb-3 text-center text-[22px] leading-relaxed"
+                  style={{ color: isDark ? '#EDE2CA' : '#1F1810' }}
+                >
+                  بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
+                </p>
+              ) : null}
+
+              {/* Continuous Flowing Centered Mushaf Verses with Ornamental Rosette Ayah Markers */}
+              <div
+                lang="ar"
+                dir="rtl"
+                className={`font-arabic ${
+                  activeSurah.ayahs.every((a) => a.arabic.length < 95)
+                    ? 'text-center'
+                    : 'text-justify'
+                }`}
+                style={{
+                  fontSize: `${arabicSizePx}px`,
+                  lineHeight: 2.35,
+                  color: isDark ? '#F3EBD8' : '#1B150E',
+                }}
+              >
+                {activeSurah.ayahs.map((ayah, idx) => {
+                  const isHighlighted = isPlaying && idx === playingAyahIdx;
+                  return (
+                    <span
+                      key={ayah.number}
+                      onClick={() => {
+                        setPlayingAyahIdx(idx);
+                        updateQuranLastRead(activeSurah.number, activeSurah.name, ayah.number);
+                      }}
+                      className="cursor-pointer rounded-md px-0.5 transition-colors"
+                      style={{
+                        backgroundColor: isHighlighted
+                          ? isDark
+                            ? 'rgba(200, 155, 60, 0.24)'
+                            : 'rgba(176, 138, 82, 0.22)'
+                          : 'transparent',
+                      }}
+                    >
+                      {ayah.arabic}{' '}
                       <span
-                        key={ayah.number}
-                        onClick={() => {
-                          setPlayingAyahIdx(idx);
-                          updateQuranLastRead(activeSurah.number, activeSurah.name, ayah.number);
-                        }}
-                        className="cursor-pointer rounded-lg px-1 transition-colors"
-                        style={{
-                          backgroundColor: isHighlighted ? 'rgba(200, 155, 60, 0.24)' : 'transparent',
-                        }}
+                        aria-label={`Ayat ${ayah.number}`}
+                        className="relative mx-1 inline-flex h-[30px] w-[30px] items-center justify-center align-middle"
                       >
-                        {ayah.arabic}{' '}
+                        <svg
+                          aria-hidden="true"
+                          viewBox="0 0 36 36"
+                          className="absolute inset-0 h-full w-full"
+                          fill="none"
+                        >
+                          <path
+                            d="M18 2 L22 6 L28 6 L29 12 L34 18 L29 24 L28 30 L22 30 L18 34 L14 30 L8 30 L7 24 L2 18 L7 12 L8 6 L14 6 Z"
+                            fill={isDark ? 'rgba(196, 166, 118, 0.14)' : '#EFE1C2'}
+                            stroke={isDark ? '#C4A676' : '#9C8260'}
+                            strokeWidth="1.2"
+                          />
+                          <circle
+                            cx="18"
+                            cy="18"
+                            r="10.5"
+                            stroke={isDark ? 'rgba(196, 166, 118, 0.45)' : 'rgba(156, 130, 96, 0.45)'}
+                            strokeWidth="0.7"
+                          />
+                        </svg>
                         <span
-                          className="mx-1 inline-flex h-7 w-7 items-center justify-center rounded-full border text-sm font-bold align-middle"
-                          style={{
-                            borderColor: '#C89B3C',
-                            backgroundColor: 'rgba(200, 155, 60, 0.14)',
-                            color: 'var(--brand-emerald)',
-                          }}
+                          className="relative z-10 text-[12px] leading-none font-bold"
+                          style={{ color: isDark ? '#EBD3A3' : '#5E4A32' }}
                         >
                           {toArabicNumber(ayah.number)}
-                        </span>{' '}
-                      </span>
-                    );
-                  })}
-                </div>
+                        </span>
+                      </span>{' '}
+                    </span>
+                  );
+                })}
+              </div>
 
-                <p
-                  className="mt-4 border-t pt-2.5 text-center text-[10px]"
-                  style={{ borderColor: 'var(--border-gold)', color: 'var(--text-muted)' }}
-                >
-                  Ketuk ayat untuk menandai terakhir dibaca · Mushaf Utsmani Terverifikasi Kemenag
-                </p>
+              {/* Subtle Bottom Footnote */}
+              <div
+                className="mt-5 flex items-center justify-between border-t pt-2.5 text-[10px]"
+                style={{
+                  borderColor: isDark ? 'rgba(196, 166, 118, 0.2)' : 'rgba(156, 130, 96, 0.28)',
+                  color: isDark ? '#A5957B' : '#8C785B',
+                }}
+              >
+                <span>Mushaf Utsmani · Terverifikasi Kemenag</span>
+                <span>Ketuk ayat untuk tandai baca</span>
               </div>
             </div>
           ) : (
