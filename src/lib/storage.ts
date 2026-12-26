@@ -95,9 +95,10 @@ export const DEFAULT_TASBIH: TasbihState = {
   beadTheme: 'emerald',
   activeDhikrIndex: 0,
   targetCount: 33,
+  counterTarget: 100,
   dhikrCounts: [0, 0, 0, 0, 0],
   soundEnabled: true,
-  freeCounter: 38,
+  freeCounter: 33,
   totalSessionDhikr: 0,
 };
 
@@ -241,6 +242,13 @@ export function loadTasbih(): TasbihState {
   const beadTheme =
     saved.beadTheme === 'agate' || saved.beadTheme === 'pearl' ? saved.beadTheme : 'emerald';
   const targetCount = saved.targetCount === 99 ? 99 : 33;
+  const counterTarget =
+    saved.counterTarget === 33 ||
+    saved.counterTarget === 66 ||
+    saved.counterTarget === 99 ||
+    saved.counterTarget === 100
+      ? saved.counterTarget
+      : 100;
   const dhikrCounts =
     Array.isArray(saved.dhikrCounts) && saved.dhikrCounts.length === 5
       ? saved.dhikrCounts.map((n) => (typeof n === 'number' && Number.isFinite(n) ? Math.max(0, Math.round(n)) : 0))
@@ -255,6 +263,7 @@ export function loadTasbih(): TasbihState {
     beadTheme,
     activeDhikrIndex,
     targetCount,
+    counterTarget,
     dhikrCounts,
     soundEnabled: typeof saved.soundEnabled === 'boolean' ? saved.soundEnabled : true,
     freeCounter:

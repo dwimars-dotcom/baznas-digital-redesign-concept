@@ -1,20 +1,22 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import {
   Check,
   Info,
+  Minus,
   Paintbrush,
+  Plus,
   RefreshCw,
   Repeat,
+  RotateCcw,
   Volume2,
   VolumeX,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { triggerHaptic } from '../../lib/haptics';
-import type { TasbihBeadTheme } from '../../types';
+import type { CounterTargetPreset, TasbihBeadTheme } from '../../types';
 import { MagneticButton } from '../interactions/MagneticButton';
-import { ArabesquePatternOverlay } from '../shell/IslamicOrnaments';
 
 gsap.registerPlugin(useGSAP);
 
@@ -73,7 +75,6 @@ const BEAD_THEMES: Record<
     stringColorLight: string;
     stringColorDark: string;
     glowColor: string;
-    swatchColor: string;
   }
 > = {
   emerald: {
@@ -82,8 +83,7 @@ const BEAD_THEMES: Record<
     imageUrl: '/images/tasbih/bead-emerald.png',
     stringColorLight: '#0E7C52',
     stringColorDark: '#34D399',
-    glowColor: 'rgba(16, 185, 129, 0.34)',
-    swatchColor: '#059669',
+    glowColor: 'rgba(16, 185, 129, 0.30)',
   },
   agate: {
     id: 'agate',
@@ -91,8 +91,7 @@ const BEAD_THEMES: Record<
     imageUrl: '/images/tasbih/bead-agate.png',
     stringColorLight: '#B45309',
     stringColorDark: '#E59D5C',
-    glowColor: 'rgba(217, 119, 6, 0.34)',
-    swatchColor: '#C2591C',
+    glowColor: 'rgba(217, 119, 6, 0.30)',
   },
   pearl: {
     id: 'pearl',
@@ -100,15 +99,14 @@ const BEAD_THEMES: Record<
     imageUrl: '/images/tasbih/bead-pearl.png',
     stringColorLight: '#B6934C',
     stringColorDark: '#E8CFA0',
-    glowColor: 'rgba(224, 179, 84, 0.32)',
-    swatchColor: '#DFC59B',
+    glowColor: 'rgba(224, 179, 84, 0.28)',
   },
 };
 
 const BEAD_THEME_ORDER: TasbihBeadTheme[] = ['emerald', 'agate', 'pearl'];
+const COUNTER_PRESETS: CounterTargetPreset[] = [33, 66, 99, 100];
 
 // Parabolic Quadratic Bezier curve across stage (width=340, height=156)
-// P0=(-24, 134), P1=(170, 6), P2=(364, 134)
 const STAGE_W = 340;
 const STAGE_H = 156;
 const P0 = { x: -24, y: 134 };
@@ -117,16 +115,22 @@ const P2 = { x: 364, y: 134 };
 
 function curvePoint(t: number): { x: number; y: number } {
   const u = 1 - t;
-  const x = u * u * P0.x + 2 * u * t * P1.x + t * t * P2.x;
-  const y = u * u * P0.y + 2 * u * t * P1.y + t * t * P2.y;
-  return { x, y };
+  return {
+    x: u * u * P0.x + 2 * u * t * P1.x + t * t * P2.x,
+    y: u * u * P0.y + 2 * u * t * P1.y + t * t * P2.y,
+  };
 }
 
-// Rest positions along the curve:
-// Slots 0..2 = counted (left), Slot 3 = active bead (right of center gap), Slots 4..6 = upcoming queue
-const REST_T = [-0.04, 0.09, 0.22, 0.56, 0.69, 0.82, 0.95] as const;
+function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
 
-// Subtle Web Audio wooden/crystal bead click (zero MP3 files!)
+// 7 rest slots along the curve + off-edge slots so p=1 matches p=0 bit-for-bit (ZERO snap-back!)
+const REST_T = [-0.04, 0.09, 0.22, 0.56, 0.69, 0.82, 0.95] as const;
+const REST_SCALE = [0.9, 0.96, 1.0, 1.0, 1.0, 0.96, 0.92] as const;
+const REST_OPACITY = [0.72, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0] as const;
+
+// Subtle Web Audio bead click (zero MP3 files)
 let sharedAudioCtx: AudioContext | null = null;
 
 function playBeadClickSound(completedCycle = false): void {
@@ -160,7 +164,7 @@ function playBeadClickSound(completedCycle = false): void {
     osc.start(now);
     osc.stop(now + (completedCycle ? 0.16 : 0.08));
   } catch {
-    // Ignore audio context autoplay restrictions silently
+    // Ignore autoplay restrictions silently
   }
 }
 
@@ -168,37 +172,28 @@ export function TasbihModule() {
   const { prefs, tasbih, setTasbih, showToast, effectiveReducedMotion } = useApp();
 
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const stageRef = useRef<HTMLDivElement | null>(null);
   const animProxyRef = useRef({ progress: 0 });
-  const isAnimatingRef = useRef(false);
   const dragRef = useRef<{
     active: boolean;
     pointerId: number;
     startX: number;
+    startTime: number;
     moved: boolean;
     progress: number;
   }>({
     active: false,
     pointerId: -1,
     startX: 0,
+    startTime: 0,
     moved: false,
     progress: 0,
   });
 
-  // Render progress (0..1) drives exact positions along the Bezier curve + rolling rotation
   const [slideProgress, setSlideProgress] = useState(0);
   const [showInfo, setShowInfo] = useState(false);
   const [showThemePicker, setShowThemePicker] = useState(false);
-  const [elapsedSec, setElapsedSec] = useState(0);
-  const [sessionActive, setSessionActive] = useState(false);
 
   const { contextSafe } = useGSAP({ scope: containerRef });
-
-  useEffect(() => {
-    if (!sessionActive) return;
-    const id = window.setInterval(() => setElapsedSec((s) => s + 1), 1000);
-    return () => window.clearInterval(id);
-  }, [sessionActive]);
 
   const activeIdx = tasbih.activeDhikrIndex;
   const prevIdx = (activeIdx - 1 + DHIKR_LIST.length) % DHIKR_LIST.length;
@@ -208,8 +203,7 @@ export function TasbihModule() {
   const themeMeta = BEAD_THEMES[tasbih.beadTheme];
   const isDark = prefs.theme === 'dark';
 
-  const commitIncrement = useCallback(() => {
-    setSessionActive(true);
+  const commitBeadIncrement = useCallback(() => {
     setTasbih((prev) => {
       const idx = prev.activeDhikrIndex;
       const nextCounts = [...prev.dhikrCounts];
@@ -238,9 +232,9 @@ export function TasbihModule() {
     });
   }, [setTasbih, showToast]);
 
+  // Rapid-tap friendly, zero-snap-back GSAP glide
   const triggerBeadGlide = contextSafe((fromProgress = 0) => {
-    // Increment & trigger tactile haptic/audio immediately for ultra-snappy dhikr feel
-    commitIncrement();
+    commitBeadIncrement();
 
     if (effectiveReducedMotion) {
       setSlideProgress(0);
@@ -248,44 +242,49 @@ export function TasbihModule() {
     }
 
     gsap.killTweensOf(animProxyRef.current);
-    isAnimatingRef.current = true;
     animProxyRef.current.progress = fromProgress;
 
     gsap.to(animProxyRef.current, {
       progress: 1,
-      duration: Math.max(0.14, 0.26 * (1 - fromProgress)),
+      duration: Math.max(0.11, 0.24 * (1 - fromProgress)),
       ease: 'power2.out',
       onUpdate: () => {
         setSlideProgress(animProxyRef.current.progress);
       },
       onComplete: () => {
+        // Because p=1 is visually identical to p=0, resetting to 0 produces ZERO blink or jump
         animProxyRef.current.progress = 0;
         setSlideProgress(0);
-        isAnimatingRef.current = false;
       },
     });
   });
 
-  const springBackBead = contextSafe((fromProgress: number) => {
+  // Smooth non-bouncy cancel settle (power2.out 0.18s)
+  const settleBackBead = contextSafe((fromProgress: number) => {
+    gsap.killTweensOf(animProxyRef.current);
     animProxyRef.current.progress = fromProgress;
     gsap.to(animProxyRef.current, {
       progress: 0,
-      duration: 0.26,
-      ease: 'elastic.out(1, 0.7)',
+      duration: 0.18,
+      ease: 'power2.out',
       onUpdate: () => {
         setSlideProgress(animProxyRef.current.progress);
       },
     });
   });
 
-  // Pointer Gesture Handlers (Supports both Swipe/Drag Left AND Direct Tap)
+  // Never block rapid taps or swipes on pointerDown
   const handleStagePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (isAnimatingRef.current) return;
+    gsap.killTweensOf(animProxyRef.current);
+    animProxyRef.current.progress = 0;
+    setSlideProgress(0);
+
     e.currentTarget.setPointerCapture(e.pointerId);
     dragRef.current = {
       active: true,
       pointerId: e.pointerId,
       startX: e.clientX,
+      startTime: performance.now(),
       moved: false,
       progress: 0,
     };
@@ -294,33 +293,35 @@ export function TasbihModule() {
   const handleStagePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!dragRef.current.active || dragRef.current.pointerId !== e.pointerId) return;
     const dx = dragRef.current.startX - e.clientX; // positive when dragging left
-    if (Math.abs(dx) > 6) {
+    if (Math.abs(dx) > 5) {
       dragRef.current.moved = true;
     }
-    const clamped = Math.max(0, Math.min(1, dx / 110));
+    const clamped = Math.max(0, Math.min(1, dx / 100));
     dragRef.current.progress = clamped;
     setSlideProgress(clamped);
   };
 
   const handleStagePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!dragRef.current.active || dragRef.current.pointerId !== e.pointerId) return;
-    const { moved, progress } = dragRef.current;
+    const { moved, progress, startX, startTime } = dragRef.current;
+    const dx = startX - e.clientX;
+    const elapsedMs = performance.now() - startTime;
     dragRef.current.active = false;
+
     try {
       e.currentTarget.releasePointerCapture(e.pointerId);
     } catch {
-      // Ignore if pointer capture already released
+      // Ignore if capture already released
     }
 
+    const isFastFlickLeft = dx >= 18 && elapsedMs < 180;
+
     if (!moved) {
-      // Simple Tap -> glide 1 bead smoothly from right to left
       triggerBeadGlide(0);
-    } else if (progress >= 0.3) {
-      // Swiped past threshold -> complete glide & increment
+    } else if (progress >= 0.18 || isFastFlickLeft) {
       triggerBeadGlide(progress);
     } else {
-      // Short cancel swipe -> spring back softly
-      springBackBead(progress);
+      settleBackBead(progress);
     }
   };
 
@@ -331,21 +332,40 @@ export function TasbihModule() {
     }
   };
 
-  const handleCounterTap = () => {
-    setSessionActive(true);
+  // Mode Counter actions (+, -, Reset, Preset target)
+  const handleCounterIncrement = () => {
+    setTasbih((prev) => {
+      const nextVal = prev.freeCounter + 1;
+      const reached = nextVal === prev.counterTarget;
+      if (reached) {
+        triggerHaptic('success');
+        if (prev.soundEnabled) playBeadClickSound(true);
+        showToast(
+          `Alhamdulillah, target dzikir ${prev.counterTarget} tercapai!`,
+          'success'
+        );
+      } else {
+        triggerHaptic('light');
+        if (prev.soundEnabled) playBeadClickSound(false);
+      }
+      return {
+        ...prev,
+        freeCounter: nextVal,
+        totalSessionDhikr: prev.totalSessionDhikr + 1,
+      };
+    });
+  };
+
+  const handleCounterDecrement = () => {
     triggerHaptic('light');
-    if (tasbih.soundEnabled) playBeadClickSound(false);
     setTasbih((prev) => ({
       ...prev,
-      freeCounter: prev.freeCounter + 1,
-      totalSessionDhikr: prev.totalSessionDhikr + 1,
+      freeCounter: Math.max(0, prev.freeCounter - 1),
     }));
   };
 
   const handleReset = () => {
     triggerHaptic('medium');
-    setElapsedSec(0);
-    setSessionActive(false);
     setTasbih((prev) => {
       if (prev.viewMode === 'counter') {
         return { ...prev, freeCounter: 0 };
@@ -354,7 +374,7 @@ export function TasbihModule() {
       nextCounts[prev.activeDhikrIndex] = 0;
       return { ...prev, dhikrCounts: nextCounts };
     });
-    showToast('Hitungan dzikir aktif diatur ulang ke 0.', 'info');
+    showToast('Hitungan tasbih diatur ulang ke 0.', 'info');
   };
 
   const toggleMode = () => {
@@ -365,12 +385,21 @@ export function TasbihModule() {
     }));
   };
 
-  const toggleTarget = () => {
+  const toggleBeadTarget = () => {
     triggerHaptic('light');
     setTasbih((prev) => ({
       ...prev,
       targetCount: prev.targetCount === 33 ? 99 : 33,
     }));
+  };
+
+  const selectCounterPreset = (preset: CounterTargetPreset) => {
+    triggerHaptic('light');
+    setTasbih((prev) => ({
+      ...prev,
+      counterTarget: preset,
+    }));
+    showToast(`Target lingkaran diatur ke ${preset}.`, 'info');
   };
 
   const selectDhikr = (index: number) => {
@@ -386,87 +415,77 @@ export function TasbihModule() {
     showToast(`Tema tasbih: ${BEAD_THEMES[theme].label}.`, 'info');
   };
 
-  // Compute exact interpolated bead positions along the Bezier parabola for progress p (0..1)
+  // Seamless p=1 -> p=0 bead interpolation (NO rotation, uniform shadow & matching endpoint scales)
   const p = slideProgress;
-  const renderedBeads = (() => {
-    const list: { key: string; t: number; scale: number; rotate: number; opacity: number; z: number }[] = [];
-    // Left counted beads shift gently further left as the active bead arrives
-    // Slot 0 (-0.04 -> -0.17)
-    list.push({
+  const renderedBeads = [
+    {
       key: 'left-0',
-      t: REST_T[0] - p * 0.13,
-      scale: 0.9,
-      rotate: -p * 55,
-      opacity: Math.max(0, 1 - p * 1.4),
+      t: lerp(REST_T[0], -0.17, p),
+      scale: lerp(REST_SCALE[0], 0.84, p),
+      opacity: lerp(REST_OPACITY[0], 0, p),
       z: 1,
-    });
-    // Slot 1 (0.09 -> -0.04)
-    list.push({
+    },
+    {
       key: 'left-1',
-      t: REST_T[1] - p * 0.13,
-      scale: 0.96,
-      rotate: -p * 75,
-      opacity: 1,
+      t: lerp(REST_T[1], REST_T[0], p),
+      scale: lerp(REST_SCALE[1], REST_SCALE[0], p),
+      opacity: lerp(REST_OPACITY[1], REST_OPACITY[0], p),
       z: 2,
-    });
-    // Slot 2 (0.22 -> 0.09)
-    list.push({
+    },
+    {
       key: 'left-2',
-      t: REST_T[2] - p * 0.13,
-      scale: 1.0,
-      rotate: -p * 85,
-      opacity: 1,
+      t: lerp(REST_T[2], REST_T[1], p),
+      scale: lerp(REST_SCALE[2], REST_SCALE[1], p),
+      opacity: lerp(REST_OPACITY[2], REST_OPACITY[1], p),
       z: 3,
-    });
-    // Active sliding bead: crosses the center gap (0.56 -> 0.22) with smooth rolling rotation!
-    list.push({
+    },
+    {
       key: 'active-bead',
-      t: REST_T[3] - p * (REST_T[3] - REST_T[2]),
-      scale: 1.04 + Math.sin(p * Math.PI) * 0.09,
-      rotate: -p * 175,
-      opacity: 1,
-      z: 10,
-    });
-    // Right upcoming queue advances forward smoothly
-    list.push({
+      t: lerp(REST_T[3], REST_T[2], p),
+      scale: lerp(REST_SCALE[3], REST_SCALE[2], p),
+      opacity: lerp(REST_OPACITY[3], REST_OPACITY[2], p),
+      z: 6,
+    },
+    {
       key: 'right-1',
-      t: REST_T[4] - p * 0.13,
-      scale: 1.0,
-      rotate: -p * 75,
-      opacity: 1,
+      t: lerp(REST_T[4], REST_T[3], p),
+      scale: lerp(REST_SCALE[4], REST_SCALE[3], p),
+      opacity: lerp(REST_OPACITY[4], REST_OPACITY[3], p),
       z: 5,
-    });
-    list.push({
+    },
+    {
       key: 'right-2',
-      t: REST_T[5] - p * 0.13,
-      scale: 0.96,
-      rotate: -p * 65,
-      opacity: 1,
+      t: lerp(REST_T[5], REST_T[4], p),
+      scale: lerp(REST_SCALE[5], REST_SCALE[4], p),
+      opacity: lerp(REST_OPACITY[5], REST_OPACITY[4], p),
       z: 4,
-    });
-    list.push({
+    },
+    {
       key: 'right-3',
-      t: REST_T[6] - p * 0.13,
-      scale: 0.92,
-      rotate: -p * 55,
-      opacity: 1,
+      t: lerp(REST_T[6], REST_T[5], p),
+      scale: lerp(REST_SCALE[6], REST_SCALE[5], p),
+      opacity: lerp(REST_OPACITY[6], REST_OPACITY[5], p),
       z: 3,
-    });
-    // Entering bead from far right
-    list.push({
+    },
+    {
       key: 'right-enter',
-      t: 1.08 - p * 0.13,
-      scale: 0.88,
-      rotate: -p * 50,
-      opacity: Math.min(1, p * 1.4),
+      t: lerp(1.08, REST_T[6], p),
+      scale: lerp(0.88, REST_SCALE[6], p),
+      opacity: lerp(0, REST_OPACITY[6], p),
       z: 2,
-    });
-    return list;
-  })();
+    },
+  ];
 
-  const formattedTimer = `${String(Math.floor(elapsedSec / 60)).padStart(2, '0')}:${String(
-    elapsedSec % 60
-  ).padStart(2, '0')}`;
+  const uniformBeadFilter = `drop-shadow(0 8px 14px ${themeMeta.glowColor}) drop-shadow(0 4px 6px rgba(0,0,0,0.24))`;
+
+  // Mode Counter ring geometry (208x208)
+  const ringR = 88;
+  const ringCirc = 2 * Math.PI * ringR;
+  const counterProgress = Math.min(1, tasbih.freeCounter / Math.max(1, tasbih.counterTarget));
+  const ringDashOffset = ringCirc * (1 - counterProgress);
+  const knobAngleRad = (counterProgress * 360 - 90) * (Math.PI / 180);
+  const knobX = 104 + ringR * Math.cos(knobAngleRad);
+  const knobY = 104 + ringR * Math.sin(knobAngleRad);
 
   return (
     <div ref={containerRef} className="space-y-3.5">
@@ -484,7 +503,7 @@ export function TasbihModule() {
           }}
         >
           <Repeat className="h-3.5 w-3.5" style={{ color: 'var(--brand-emerald)' }} />
-          {tasbih.viewMode === 'beads' ? 'Mode Counter Emas' : 'Mode Tasbih 3D'}
+          {tasbih.viewMode === 'beads' ? 'Mode Counter Digital' : 'Mode Tasbih 3D'}
         </button>
 
         <div className="flex items-center gap-1.5">
@@ -525,7 +544,7 @@ export function TasbihModule() {
       </div>
 
       {/* ====================================================================
-          MODE 1: TASBIH 3D REALISTIS INTERAKTIF (Swipe/Drag + Tap, Ref Image)
+          MODE 1: TASBIH 3D REALISTIS SEAMLESS (No Rotation, Zero Snap-Back)
          ==================================================================== */}
       {tasbih.viewMode === 'beads' ? (
         <div
@@ -539,9 +558,8 @@ export function TasbihModule() {
             boxShadow: 'var(--shadow-md)',
           }}
         >
-          {/* Vertical Dhikr Wheel Picker (Ref Image Top Area) */}
+          {/* Vertical Dhikr Wheel Picker */}
           <div className="relative z-20 flex flex-col items-center px-4 pt-5">
-            {/* Previous Dhikr (Faded) */}
             <button
               type="button"
               onClick={() => selectDhikr(prevIdx)}
@@ -553,7 +571,6 @@ export function TasbihModule() {
               {DHIKR_LIST[prevIdx].arabic}
             </button>
 
-            {/* Active Dhikr inside Frosted Glass Pill + Info Button */}
             <div
               className="mt-1.5 flex w-full max-w-[320px] items-center justify-between gap-2 rounded-full border px-4 py-2 backdrop-blur-md transition-all"
               style={{
@@ -593,7 +610,6 @@ export function TasbihModule() {
               <span className="w-7 shrink-0" aria-hidden="true" />
             </div>
 
-            {/* Next Dhikr (Faded) */}
             <button
               type="button"
               onClick={() => selectDhikr(nextIdx)}
@@ -605,7 +621,6 @@ export function TasbihModule() {
               {DHIKR_LIST[nextIdx].arabic}
             </button>
 
-            {/* Expandable Dhikr Meaning & Virtue Popover */}
             {showInfo ? (
               <div
                 className="mt-2.5 w-full rounded-2xl border p-3 text-center text-xs"
@@ -620,16 +635,18 @@ export function TasbihModule() {
                 <p className="mt-0.5 font-semibold" style={{ color: 'var(--text-primary)' }}>
                   &ldquo;{activeDhikr.meaning}&rdquo;
                 </p>
-                <p className="mt-1 text-[11px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                <p
+                  className="mt-1 text-[11px] leading-relaxed"
+                  style={{ color: 'var(--text-secondary)' }}
+                >
                   {activeDhikr.virtue}
                 </p>
               </div>
             ) : null}
           </div>
 
-          {/* Interactive Tasbih Stage (Tap OR Swipe/Drag Left anywhere on stage!) */}
+          {/* Interactive Tasbih Stage (Seamless Infinite Chain, Rapid Tap & Swipe Left) */}
           <div
-            ref={stageRef}
             role="button"
             tabIndex={0}
             data-testid="tasbih-tap-btn"
@@ -641,7 +658,7 @@ export function TasbihModule() {
             onKeyDown={handleStageKeyDown}
             className="relative mt-4 cursor-grab touch-none select-none active:cursor-grabbing"
           >
-            {/* Clean Elegant Counter (29/33 — Right-Balanced like Reference) */}
+            {/* Clean Counter (29/33) */}
             <div className="flex items-baseline justify-end px-6 pb-1">
               <div
                 data-testid="tasbih-count-display"
@@ -659,7 +676,7 @@ export function TasbihModule() {
                   onPointerDown={(e) => e.stopPropagation()}
                   onClick={(e) => {
                     e.stopPropagation();
-                    toggleTarget();
+                    toggleBeadTarget();
                   }}
                   title="Ketuk untuk ubah target 33 / 99"
                   className="rounded-md px-1 text-[20px] font-bold transition-colors"
@@ -670,9 +687,8 @@ export function TasbihModule() {
               </div>
             </div>
 
-            {/* Curved Parabolic String + 3D Realistic Rolling Beads */}
+            {/* Curved Parabolic String + Seamless 3D Beads (Zero Rotation) */}
             <div className="relative mx-auto h-[156px] w-full max-w-[340px] overflow-hidden">
-              {/* Parabolic String SVG */}
               <svg
                 viewBox={`0 0 ${STAGE_W} ${STAGE_H}`}
                 className="pointer-events-none absolute inset-0 h-full w-full"
@@ -688,7 +704,7 @@ export function TasbihModule() {
                     <stop
                       offset="50%"
                       stopColor={isDark ? themeMeta.stringColorDark : themeMeta.stringColorLight}
-                      stopOpacity="0.9"
+                      stopOpacity="0.92"
                     />
                     <stop
                       offset="100%"
@@ -706,12 +722,10 @@ export function TasbihModule() {
                 />
               </svg>
 
-              {/* 3D Realistic PNG Beads Positioned Precisely Along the Parabola */}
               {renderedBeads.map((bead) => {
                 const pos = curvePoint(bead.t);
                 const leftPct = (pos.x / STAGE_W) * 100;
                 const topPct = (pos.y / STAGE_H) * 100;
-                const isActive = bead.key === 'active-bead';
 
                 return (
                   <div
@@ -725,10 +739,8 @@ export function TasbihModule() {
                       opacity: bead.opacity,
                       width: 56,
                       height: 56,
-                      transform: `translate(-50%, -50%) scale(${bead.scale}) rotate(${bead.rotate}deg)`,
-                      filter: isActive
-                        ? `drop-shadow(0 10px 16px ${themeMeta.glowColor}) drop-shadow(0 4px 6px rgba(0,0,0,0.28))`
-                        : 'drop-shadow(0 6px 10px rgba(0,0,0,0.22))',
+                      transform: `translate(-50%, -50%) scale(${bead.scale})`,
+                      filter: uniformBeadFilter,
                     }}
                   >
                     <img
@@ -770,7 +782,7 @@ export function TasbihModule() {
             </div>
           </div>
 
-          {/* Bead Theme Picker Drawer (Kristal Zamrud / Batu Akik / Mutiara Gading) */}
+          {/* Bead Theme Picker Drawer */}
           {showThemePicker ? (
             <div
               data-testid="tasbih-theme-picker"
@@ -831,63 +843,284 @@ export function TasbihModule() {
         </div>
       ) : (
         /* ====================================================================
-           MODE 2: DARK COUNTER EMAS (Ref #6 — Compatible with TC-06)
+           MODE 2: TASBIH COUNTER DIGITAL (Noor Emerald — Matching Reference)
+           - Deep Emerald Header with subtle mosque silhouette + app-icon-512
+           - Curved Main Card (Warm Ivory Light / Deep Emerald Dark)
+           - Large Circular Progress Ring + glowing knob + inner mosque dome
+           - 3 Tactile Buttons (Reset, overlapping large +, Minus)
+           - 4 Target Preset Cards (33, 66, 99, 100) with warm gold active tile
            ==================================================================== */
         <div
           data-testid="tasbih-counter-view"
-          className="relative overflow-hidden rounded-[26px] border px-5 py-7 text-center text-white shadow-lg"
+          className="overflow-hidden rounded-[28px] border shadow-md"
           style={{
-            background: 'linear-gradient(175deg, #051B16 0%, #072A21 60%, #041510 100%)',
-            borderColor: 'rgba(224, 179, 84, 0.30)',
+            backgroundColor: isDark ? '#062018' : '#065A3E',
+            borderColor: 'var(--border-subtle)',
           }}
         >
-          <ArabesquePatternOverlay opacity={0.055} idSuffix="tasbih-gold" className="text-amber-300" />
+          {/* Deep Emerald Architectural Header with Mosque Silhouette + App Icon */}
+          <div
+            className="relative overflow-hidden px-4 pt-5 pb-11 text-center text-white"
+            style={{
+              background: 'linear-gradient(165deg, #04392A 0%, #076445 60%, #054F38 100%)',
+            }}
+          >
+            {/* Subtle Architectural Mosque Silhouette behind header */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 360 80"
+              preserveAspectRatio="none"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-16 w-full opacity-25"
+            >
+              <path
+                d="M0 80 L0 54 L18 54 L18 32 L22 18 L26 32 L26 52 L42 52 C46 38 60 34 68 34 C76 34 90 38 94 52 L116 52 L116 38 L120 20 L124 38 L124 50 C134 32 154 20 180 16 C206 20 226 32 236 50 L236 38 L240 20 L244 38 L244 52 L266 52 C270 38 284 34 292 34 C300 34 314 38 318 52 L334 52 L334 32 L338 18 L342 32 L342 54 L360 54 L360 80 Z"
+                fill="#021E16"
+              />
+            </svg>
 
-          <div className="relative z-10">
-            <div className="flex items-center justify-between text-[11px] text-emerald-100/75">
-              <span>Mode Counter Bebas</span>
-              <span className="tabular-nums rounded-full bg-white/10 px-2.5 py-0.5 font-mono">
-                {formattedTimer}
-              </span>
+            <div className="relative z-10 flex flex-col items-center">
+              <img
+                src="/icons/app-icon-512.png"
+                alt="Ikon BAZNAS Digital"
+                className="h-12 w-12 rounded-2xl border border-amber-300/45 shadow-md"
+              />
+              <h2 className="font-display mt-2 text-base font-semibold tracking-tight text-white">
+                Tasbih Digital · BAZNAS
+              </h2>
+              <p className="text-[11px] text-emerald-100/80">
+                {activeDhikr.latin} · Target {tasbih.counterTarget}
+              </p>
+            </div>
+          </div>
+
+          {/* Main Curved Body Card overlapping Emerald Header */}
+          <div
+            className="relative z-10 -mt-6 rounded-[26px] px-4 pt-6 pb-5"
+            style={{
+              backgroundColor: isDark ? 'var(--bg-surface)' : '#FAF9F4',
+              boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.45)',
+            }}
+          >
+            {/* Large Circular Progress Ring */}
+            <div className="relative mx-auto flex h-[208px] w-[208px] items-center justify-center">
+              {/* Soft inner circular surface with delicate bottom mosque dome silhouette */}
+              <div
+                className="relative flex h-[170px] w-[170px] flex-col items-center justify-center overflow-hidden rounded-full border"
+                style={{
+                  backgroundColor: isDark ? '#0B241C' : '#FFFFFF',
+                  borderColor: 'var(--border-subtle)',
+                  boxShadow: isDark
+                    ? 'inset 0 2px 14px rgba(0,0,0,0.4)'
+                    : 'inset 0 2px 14px rgba(6,78,59,0.06)',
+                }}
+              >
+                {/* Super-subtle Mosque Dome Silhouette inside bottom of circle (Ref image) */}
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 170 64"
+                  preserveAspectRatio="none"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-14 w-full"
+                  style={{ opacity: isDark ? 0.14 : 0.10 }}
+                >
+                  <path
+                    d="M0 64 L0 44 L20 44 L22 26 L24 44 L36 44 C42 32 54 28 62 28 C68 28 76 32 80 40 C86 24 96 14 106 10 C116 14 126 24 132 40 L144 40 L146 24 L148 44 L170 44 L170 64 Z"
+                    fill={isDark ? '#6EE7B7' : '#064E3B'}
+                  />
+                </svg>
+
+                <span
+                  data-testid="tasbih-count-display"
+                  aria-live="polite"
+                  className="tabular-nums relative z-10 text-[52px] leading-none font-extrabold tracking-tight"
+                  style={{ color: isDark ? '#F3F7F4' : '#064E3B' }}
+                >
+                  {tasbih.freeCounter}
+                </span>
+                <span
+                  className="tabular-nums relative z-10 mt-1 text-[11px] font-semibold"
+                  style={{ color: 'var(--text-muted)' }}
+                >
+                  dari {tasbih.counterTarget}
+                </span>
+              </div>
+
+              {/* SVG Progress Arc + Glowing Indicator Knob */}
+              <svg
+                viewBox="0 0 208 208"
+                className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+              >
+                <defs>
+                  <linearGradient id="counter-ring-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="#047857" />
+                    <stop offset="55%" stopColor="#10B981" />
+                    <stop offset="100%" stopColor="#6EE7B7" />
+                  </linearGradient>
+                  <filter id="counter-knob-glow" x="-40%" y="-40%" width="180%" height="180%">
+                    <feGaussianBlur stdDeviation="2.2" result="blur" />
+                    <feMerge>
+                      <feMergeNode in="blur" />
+                      <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                  </filter>
+                </defs>
+                {/* Background Track */}
+                <circle
+                  cx="104"
+                  cy="104"
+                  r={ringR}
+                  fill="none"
+                  stroke={isDark ? 'rgba(255,255,255,0.10)' : 'rgba(6, 78, 59, 0.12)'}
+                  strokeWidth="10"
+                />
+                {/* Active Emerald-to-Mint Arc */}
+                <circle
+                  cx="104"
+                  cy="104"
+                  r={ringR}
+                  fill="none"
+                  stroke="url(#counter-ring-grad)"
+                  strokeWidth="10"
+                  strokeLinecap="round"
+                  strokeDasharray={ringCirc}
+                  strokeDashoffset={ringDashOffset}
+                  transform="rotate(-90 104 104)"
+                  className="transition-all duration-300"
+                />
+                {/* Luminous Progress Tip Knob */}
+                <circle
+                  cx={knobX}
+                  cy={knobY}
+                  r="7.5"
+                  fill="#FFFFFF"
+                  stroke="#059669"
+                  strokeWidth="2.5"
+                  filter="url(#counter-knob-glow)"
+                />
+                <circle cx={knobX} cy={knobY} r="3" fill="#10B981" />
+              </svg>
             </div>
 
-            <p
-              lang="ar"
-              dir="rtl"
-              className="font-arabic mt-5 text-center text-[40px] font-bold text-white"
-            >
-              {activeDhikr.arabic}
-            </p>
-            <p className="mt-1 text-xs text-emerald-100/75">{activeDhikr.latin}</p>
+            {/* 3 Tactile Controls Below Circle: Reset (left), Overlapping Large + (center), Minus (right) */}
+            <div className="relative z-20 -mt-7 flex items-center justify-center gap-6">
+              {/* Left: Round Reset Button */}
+              <button
+                type="button"
+                aria-label="Reset hitungan counter"
+                onClick={handleReset}
+                className="noor-pressable mt-5 flex h-12 w-12 items-center justify-center rounded-full border shadow-sm"
+                style={{
+                  backgroundColor: isDark ? 'var(--bg-surface-elevated)' : '#FFFFFF',
+                  borderColor: 'var(--border-strong)',
+                  color: 'var(--text-primary)',
+                  boxShadow: isDark
+                    ? '0 6px 16px rgba(0,0,0,0.38)'
+                    : '0 6px 16px rgba(6,78,59,0.10)',
+                }}
+              >
+                <RotateCcw className="h-4.5 w-4.5" />
+              </button>
 
-            <div
-              data-testid="tasbih-count-display"
-              aria-live="polite"
-              className="tabular-nums mt-3 text-[64px] leading-none font-extrabold tracking-tight"
-              style={{ color: '#F5B041' }}
-            >
-              {String(tasbih.freeCounter).padStart(3, '0')}
-            </div>
-
-            <div className="mt-7 flex justify-center">
+              {/* Center: Prominent Overlapping Emerald + Button */}
               <MagneticButton
                 data-testid="tasbih-tap-btn"
                 disabledMotion={effectiveReducedMotion}
                 hapticKind="light"
-                onClick={handleCounterTap}
-                className="flex h-28 w-28 flex-col items-center justify-center rounded-full border-2 border-amber-300/60 text-xs font-extrabold text-white shadow-xl"
+                aria-label="Tambah hitungan dzikir"
+                onClick={handleCounterIncrement}
+                className="flex h-[76px] w-[76px] items-center justify-center rounded-full border-4 text-white shadow-xl"
                 style={{
-                  background: 'radial-gradient(circle at 35% 30%, #0D805B, #064E3B 72%)',
-                  boxShadow: '0 0 28px rgba(245, 176, 65, 0.22)',
+                  borderColor: isDark ? 'var(--bg-surface)' : '#FAF9F4',
+                  background: 'radial-gradient(circle at 35% 30%, #16A364 0%, #056840 72%, #044D30 100%)',
+                  boxShadow: '0 10px 24px rgba(5, 104, 64, 0.36)',
                 }}
               >
-                <span className="text-lg">+1</span>
-                <span className="mt-0.5 text-[10px] font-semibold text-amber-200">Ketuk</span>
+                <Plus className="h-9 w-9" strokeWidth={2.8} />
               </MagneticButton>
+
+              {/* Right: Round Minus Button (never below 0) */}
+              <button
+                type="button"
+                data-testid="tasbih-counter-minus-btn"
+                aria-label="Kurangi hitungan counter"
+                disabled={tasbih.freeCounter === 0}
+                onClick={handleCounterDecrement}
+                className="noor-pressable mt-5 flex h-12 w-12 items-center justify-center rounded-full border shadow-sm disabled:opacity-40"
+                style={{
+                  backgroundColor: isDark ? 'var(--bg-surface-elevated)' : '#FFFFFF',
+                  borderColor: 'var(--border-strong)',
+                  color: 'var(--text-primary)',
+                  boxShadow: isDark
+                    ? '0 6px 16px rgba(0,0,0,0.38)'
+                    : '0 6px 16px rgba(6,78,59,0.10)',
+                }}
+              >
+                <Minus className="h-4.5 w-4.5" />
+              </button>
+            </div>
+
+            {/* 4 Target Preset Cards: 33, 66, 99, 100 (Gold-Cream Active Highlight like Ref!) */}
+            <div className="mt-5 grid grid-cols-4 gap-2">
+              {COUNTER_PRESETS.map((preset) => {
+                const active = tasbih.counterTarget === preset;
+                return (
+                  <button
+                    key={preset}
+                    type="button"
+                    data-testid={`tasbih-preset-${preset}`}
+                    aria-pressed={active}
+                    onClick={() => selectCounterPreset(preset)}
+                    className="noor-pressable flex min-h-[70px] flex-col items-center justify-center gap-1.5 rounded-2xl border py-2.5 transition-colors"
+                    style={{
+                      backgroundColor: active
+                        ? isDark
+                          ? 'rgba(224, 179, 84, 0.22)'
+                          : '#F3E5C0'
+                        : isDark
+                          ? 'var(--bg-canvas)'
+                          : '#FFFFFF',
+                      borderColor: active
+                        ? isDark
+                          ? '#E0B354'
+                          : '#D4AC53'
+                        : 'var(--border-subtle)',
+                      boxShadow: active ? 'var(--shadow-sm)' : 'none',
+                    }}
+                  >
+                    <MiniTasbihIcon active={active} isDark={isDark} />
+                    <span
+                      className="tabular-nums text-xs font-extrabold"
+                      style={{
+                        color: active
+                          ? isDark
+                            ? '#FDE68A'
+                            : '#6B4C11'
+                          : 'var(--text-primary)',
+                      }}
+                    >
+                      {preset}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
       )}
     </div>
+  );
+}
+
+function MiniTasbihIcon({ active, isDark }: { active: boolean; isDark: boolean }) {
+  const beadFill = active ? (isDark ? '#FDE68A' : '#855F18') : isDark ? '#34D399' : '#065F46';
+  const count = 10;
+  return (
+    <svg viewBox="0 0 28 28" className="h-6 w-6" aria-hidden="true">
+      {Array.from({ length: count }).map((_, i) => {
+        const angle = (i / count) * Math.PI * 2 - Math.PI / 2;
+        const cx = 14 + Math.cos(angle) * 9.5;
+        const cy = 14 + Math.sin(angle) * 9.5;
+        return <circle key={i} cx={cx} cy={cy} r={i === 0 ? 2.4 : 1.75} fill={beadFill} />;
+      })}
+    </svg>
   );
 }

@@ -79,6 +79,7 @@ export interface MutabaahState {
 }
 
 export type TasbihBeadTheme = 'emerald' | 'agate' | 'pearl';
+export type CounterTargetPreset = 33 | 66 | 99 | 100;
 
 export interface TasbihState {
   version: 1;
@@ -86,6 +87,7 @@ export interface TasbihState {
   beadTheme: TasbihBeadTheme;
   activeDhikrIndex: number;
   targetCount: 33 | 99;
+  counterTarget: CounterTargetPreset;
   dhikrCounts: number[];
   soundEnabled: boolean;
   freeCounter: number;

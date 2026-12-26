@@ -141,6 +141,12 @@ test.describe('BAZNAS Digital — Edisi Ramadhan 1448 H (v2.0 Concept) E2E Suite
 
     await page.getByTestId('tasbih-mode-toggle').click();
     await expect(page.getByTestId('tasbih-counter-view')).toBeVisible();
+    await page.getByTestId('tasbih-preset-66').click();
+    const counterBefore = Number(await page.getByTestId('tasbih-count-display').textContent());
+    await page.getByTestId('tasbih-tap-btn').click();
+    await expect(page.getByTestId('tasbih-count-display')).toHaveText(String(counterBefore + 1));
+    await page.getByTestId('tasbih-counter-minus-btn').click();
+    await expect(page.getByTestId('tasbih-count-display')).toHaveText(String(counterBefore));
 
     await page.getByTestId('ibadah-subtab-kiblat').click();
     await page.getByTestId('qibla-align-btn').click();
