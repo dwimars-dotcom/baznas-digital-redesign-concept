@@ -34,7 +34,7 @@ export function IbadahTab() {
               Pendamping Ibadah
             </h1>
             <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-              Jadwal Shalat · Tasbih Mutiara · Kiblat · Hadis &amp; Doa
+              Jadwal Shalat · Tasbih 3D · Kiblat · Hadis &amp; Doa
             </p>
           </div>
         </div>

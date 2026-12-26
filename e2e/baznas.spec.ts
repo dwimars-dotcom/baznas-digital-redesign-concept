@@ -122,16 +122,22 @@ test.describe('BAZNAS Digital — Edisi Ramadhan 1448 H (v2.0 Concept) E2E Suite
     await expect(page.getByText('Tilawah (Simulasi)')).toBeVisible();
   });
 
-  test('TC-06: Tab Ibadah — Tasbih Toples Mutiara & Counter Emas + Kompas Kiblat 3 Mode', async ({
+  test('TC-06: Tab Ibadah — Tasbih 3D Interaktif & Tema Butiran + Counter Emas + Kiblat 3 Mode', async ({
     page,
   }) => {
     await page.getByTestId('nav-tab-ibadah').click();
     await page.getByTestId('ibadah-subtab-tasbih').click();
+    await expect(page.getByTestId('tasbih-beads-view')).toBeVisible();
 
     const beforeCount = (await page.getByTestId('tasbih-count-display').textContent()) ?? '';
     await page.getByTestId('tasbih-tap-btn').click();
     const afterCount = (await page.getByTestId('tasbih-count-display').textContent()) ?? '';
     expect(afterCount).not.toEqual(beforeCount);
+
+    // Switch 3D bead material theme -> Batu Akik
+    await page.getByTestId('tasbih-theme-btn').click();
+    await expect(page.getByTestId('tasbih-theme-picker')).toBeVisible();
+    await page.getByTestId('tasbih-bead-theme-agate').click();
 
     await page.getByTestId('tasbih-mode-toggle').click();
     await expect(page.getByTestId('tasbih-counter-view')).toBeVisible();

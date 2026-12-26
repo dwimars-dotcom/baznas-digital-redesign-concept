@@ -78,14 +78,16 @@ export interface MutabaahState {
   bookmarkedHadiths: string[];
 }
 
+export type TasbihBeadTheme = 'emerald' | 'agate' | 'pearl';
+
 export interface TasbihState {
   version: 1;
-  viewMode: 'jars' | 'counter';
-  jars: {
-    subhanallah: number;
-    alhamdulillah: number;
-    allahuakbar: number;
-  };
+  viewMode: 'beads' | 'counter';
+  beadTheme: TasbihBeadTheme;
+  activeDhikrIndex: number;
+  targetCount: 33 | 99;
+  dhikrCounts: number[];
+  soundEnabled: boolean;
   freeCounter: number;
   totalSessionDhikr: number;
 }

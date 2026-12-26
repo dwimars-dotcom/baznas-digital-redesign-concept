@@ -91,14 +91,14 @@ export function createDefaultMutabaah(): MutabaahState {
 
 export const DEFAULT_TASBIH: TasbihState = {
   version: 1,
-  viewMode: 'jars',
-  jars: {
-    subhanallah: 33,
-    alhamdulillah: 8,
-    allahuakbar: 0,
-  },
+  viewMode: 'beads',
+  beadTheme: 'emerald',
+  activeDhikrIndex: 0,
+  targetCount: 33,
+  dhikrCounts: [0, 0, 0, 0, 0],
+  soundEnabled: true,
   freeCounter: 38,
-  totalSessionDhikr: 41,
+  totalSessionDhikr: 0,
 };
 
 let storageAvailableCache: boolean | null = null;
@@ -237,13 +237,34 @@ export function saveMutabaah(state: MutabaahState): boolean {
 export function loadTasbih(): TasbihState {
   const saved = readJson<Partial<TasbihState>>(STORAGE_KEYS.TASBIH, DEFAULT_TASBIH);
   if (saved.version !== 1) return DEFAULT_TASBIH;
+  const viewMode = saved.viewMode === 'counter' ? 'counter' : 'beads';
+  const beadTheme =
+    saved.beadTheme === 'agate' || saved.beadTheme === 'pearl' ? saved.beadTheme : 'emerald';
+  const targetCount = saved.targetCount === 99 ? 99 : 33;
+  const dhikrCounts =
+    Array.isArray(saved.dhikrCounts) && saved.dhikrCounts.length === 5
+      ? saved.dhikrCounts.map((n) => (typeof n === 'number' && Number.isFinite(n) ? Math.max(0, Math.round(n)) : 0))
+      : DEFAULT_TASBIH.dhikrCounts;
+  const activeDhikrIndex =
+    typeof saved.activeDhikrIndex === 'number' && saved.activeDhikrIndex >= 0 && saved.activeDhikrIndex < 5
+      ? saved.activeDhikrIndex
+      : 0;
   return {
-    ...DEFAULT_TASBIH,
-    ...saved,
-    jars: {
-      ...DEFAULT_TASBIH.jars,
-      ...(saved.jars ?? {}),
-    },
+    version: 1,
+    viewMode,
+    beadTheme,
+    activeDhikrIndex,
+    targetCount,
+    dhikrCounts,
+    soundEnabled: typeof saved.soundEnabled === 'boolean' ? saved.soundEnabled : true,
+    freeCounter:
+      typeof saved.freeCounter === 'number' && Number.isFinite(saved.freeCounter)
+        ? Math.max(0, Math.round(saved.freeCounter))
+        : DEFAULT_TASBIH.freeCounter,
+    totalSessionDhikr:
+      typeof saved.totalSessionDhikr === 'number' && Number.isFinite(saved.totalSessionDhikr)
+        ? Math.max(0, Math.round(saved.totalSessionDhikr))
+        : 0,
   };
 }
 
